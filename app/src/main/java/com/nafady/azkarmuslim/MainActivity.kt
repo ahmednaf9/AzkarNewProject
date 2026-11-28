@@ -162,76 +162,21 @@ private fun AzkarMuslimApp() {
     }
     fun refreshCategories() { photoCategories = database.loadPhotoCategories() }
 
+    // Create the standard photo folders without preloading any sample images.
+    // Existing photo records and user-created folders are left untouched.
     LaunchedEffect(Unit) {
-        if (!prefs.getBoolean("web_adhkar_seeded_v1", false)) {
-            val seeded = withContext(Dispatchers.IO) {
-                data class SeedCategory(val id: String, val name: String, val urls: List<String>)
-                val categories = listOf(
-                    SeedCategory("web_morning", "أذكار الصباح", listOf(
-                        "https://dikr.org/assets/cards/sabah-1.jpg",
-                        "https://dikr.org/assets/cards/sabah-2.jpg"
-                    )),
-                    SeedCategory("web_evening", "أذكار المساء", listOf(
-                        "https://dikr.org/assets/cards/masaa-1.jpg",
-                        "https://dikr.org/assets/cards/masaa-2.jpg"
-                    )),
-                    SeedCategory("web_sleep", "أذكار النوم", listOf(
-                        "https://dikr.org/assets/cards/nawm-1.jpg",
-                        "https://dikr.org/assets/cards/nawm-2.jpg"
-                    )),
-                    SeedCategory("web_rizq", "أذكار الرزق", listOf(
-                        "https://www.albetaqa.site/data/albetaqa/07rqaeq/albrkh/c-albrkh033.jpg",
-                        "https://www.albetaqa.site/data/albetaqa/07rqaeq/albrkh/c-albrkh008.jpg"
-                    ))
-                )
-                val existingCategories = database.loadPhotoCategories().map { it.id }.toSet()
-                categories.filterNot { it.id in existingCategories }.forEach {
-                    database.addPhotoCategory(PhotoCategory(it.id, it.name))
-                }
-                val currentPhotos = database.loadPhotoItems(prefs).toMutableList()
-                var allDownloaded = true
-                categories.forEach { category ->
-                    category.urls.forEachIndexed { index, imageUrl ->
-                        val imageId = "${category.id}_${index + 1}"
-                        val existing = currentPhotos.firstOrNull { it.id == imageId }
-                        if (existing != null && File(existing.path).exists()) return@forEachIndexed
-                        val folder = File(context.filesDir, "web_adhkar").apply { mkdirs() }
-                        val destination = File(folder, "$imageId.jpg")
-                        try {
-                            val connection = (URL(imageUrl).openConnection() as HttpURLConnection).apply {
-                                connectTimeout = 15000
-                                readTimeout = 20000
-                                requestMethod = "GET"
-                                instanceFollowRedirects = true
-                            }
-                            try {
-                                connection.inputStream.use { input ->
-                                    destination.outputStream().use { output -> input.copyTo(output) }
-                                }
-                            } finally {
-                                connection.disconnect()
-                            }
-                            if (destination.length() > 0) {
-                                val newItem = PhotoDhikr(imageId, destination.absolutePath, 3, categoryId = category.id)
-                                val oldIndex = currentPhotos.indexOfFirst { it.id == imageId }
-                                if (oldIndex >= 0) currentPhotos[oldIndex] = newItem else currentPhotos.add(newItem)
-                            } else {
-                                destination.delete()
-                                allDownloaded = false
-                            }
-                        } catch (_: Exception) {
-                            destination.delete()
-                            allDownloaded = false
-                        }
-                    }
-                }
-                if (currentPhotos.isNotEmpty()) database.savePhotos(currentPhotos)
-                allDownloaded
-            }
-            photoItems = database.loadPhotoItems(prefs)
-            photoCategories = database.loadPhotoCategories()
-            if (seeded) prefs.edit().putBoolean("web_adhkar_seeded_v1", true).apply()
+        val standardCategories = listOf(
+            PhotoCategory("web_morning", "أذكار الصباح"),
+            PhotoCategory("web_evening", "أذكار المساء"),
+            PhotoCategory("web_sleep", "أذكار النوم"),
+            PhotoCategory("web_rizq", "أذكار الرزق")
+        )
+        val existingCategoryIds = database.loadPhotoCategories().map { it.id }.toSet()
+        standardCategories.filterNot { it.id in existingCategoryIds }.forEach { category ->
+            database.addPhotoCategory(category)
         }
+        photoCategories = database.loadPhotoCategories()
+        // Deliberately do not download or insert built-in photos.
     }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { treeUri: Uri? ->
