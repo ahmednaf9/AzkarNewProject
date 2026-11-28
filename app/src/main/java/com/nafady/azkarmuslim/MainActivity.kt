@@ -670,7 +670,18 @@ private fun AzkarMuslimApp() {
                                 message = "تم نقل الصورة إلى المجلد الجديد"
                             }
                             savePhotos(updated)
-                            selectedPhoto = 0
+                            // Keep the source folder on the same photo after copying.
+                            // When moving (removing the source), select the next photo;
+                            // if the moved photo was last, select the new last photo.
+                            val remainingSourcePhotos = updated.filter {
+                                if (showingFavorites) it.isFavorite else it.categoryId == selectedCategoryId
+                            }
+                            selectedPhoto = if (keepPhotoOriginal) {
+                                remainingSourcePhotos.indexOfFirst { it.id == current.id }
+                                    .takeIf { it >= 0 } ?: selectedPhoto.coerceIn(0, (remainingSourcePhotos.size - 1).coerceAtLeast(0))
+                            } else {
+                                selectedPhoto.coerceIn(0, (remainingSourcePhotos.size - 1).coerceAtLeast(0))
+                            }
                             movePhotoDialog = false
                         } catch (_: Exception) {
                             message = "تعذر نقل أو نسخ الصورة"
