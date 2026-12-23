@@ -218,6 +218,46 @@ private fun AzkarMuslimApp() {
         }
     }
 
+    // Import a user-selected set of images into the currently open photo category.
+    // Copy every selected URI into app-private storage so the images remain available
+    // after the picker grants temporary access only.
+    val multiplePhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris: List<Uri> ->
+        if (uris.isNotEmpty()) {
+            val importedItems = mutableListOf<PhotoDhikr>()
+            var failedCount = 0
+            uris.forEach { uri ->
+                var destination: File? = null
+                try {
+                    destination = File(context.filesDir, "dhikr_${UUID.randomUUID()}.img")
+                    val copied = context.contentResolver.openInputStream(uri)?.use { input ->
+                        destination.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    if (copied != null && destination.exists() && destination.length() > 0) {
+                        importedItems.add(PhotoDhikr(UUID.randomUUID().toString(), destination.absolutePath, 3, categoryId = selectedCategoryId))
+                    } else {
+                        destination.delete()
+                        failedCount++
+                    }
+                } catch (_: Exception) {
+                    destination?.delete()
+                    failedCount++
+                }
+            }
+            if (importedItems.isNotEmpty()) {
+                val updated = activePhotoItems + importedItems
+                saveActivePhotos(updated)
+                selectedPhoto = updated.size - importedItems.size
+                message = if (failedCount == 0) {
+                    "تمت إضافة ${importedItems.size.toString().toArabicDigits()} صورة إلى القائمة الحالية"
+                } else {
+                    "تمت إضافة ${importedItems.size.toString().toArabicDigits()} صورة، وتعذر استيراد ${failedCount.toString().toArabicDigits()} صورة"
+                }
+            } else {
+                message = "تعذر استيراد الصور المحددة"
+            }
+        }
+    }
+
     DisposableEffect(photoFullscreen) {
         val activityWindow = (context as? ComponentActivity)?.window
         val decorView = activityWindow?.decorView
@@ -299,6 +339,7 @@ private fun AzkarMuslimApp() {
                                 if (tab == 1) {
                                     DropdownMenuItem(text = { Text("تحميل مجلد صور كامل") }, leadingIcon = { Icon(Icons.Default.ImageSymbol, null) }, onClick = { menuExpanded = false; folderPicker.launch(null) })
                                     DropdownMenuItem(text = { Text("إضافة صورة") }, leadingIcon = { Icon(Icons.Default.Add, null) }, onClick = { menuExpanded = false; photoPicker.launch("image/*") })
+                                    DropdownMenuItem(text = { Text("اختيار مجموعة صور") }, leadingIcon = { Icon(Icons.Default.ImageSymbol, null) }, onClick = { menuExpanded = false; multiplePhotoPicker.launch("image/*") })
                                     if (activePhotoItems.isNotEmpty()) {
                                         DropdownMenuItem(text = { Text("اختيار صور للحذف") }, leadingIcon = { Icon(Icons.Default.Delete, null) }, onClick = { menuExpanded = false; selectedDeletePhotoIds = emptySet(); deletePhotosDialog = true })
                                         DropdownMenuItem(text = { Text("حذف كل صور المجلد") }, leadingIcon = { Icon(Icons.Default.Delete, null) }, onClick = { menuExpanded = false; selectedDeletePhotoIds = activePhotoItems.map { it.id }.toSet(); deletePhotosDialog = true })
@@ -426,6 +467,7 @@ private fun AzkarMuslimApp() {
                                 EmptyState("لا توجد صور أذكار", "اختر صورة من هاتفك وأدخل عدد التكرار")
                                 Button(onClick = { photoPicker.launch("image/*") }) { Icon(Icons.Default.Add, null); Text("اختيار صورة") }
                                 OutlinedButton(onClick = { folderPicker.launch(null) }) { Icon(Icons.Default.ImageSymbol, null); Text("تحميل مجلد صور كامل") }
+                                OutlinedButton(onClick = { multiplePhotoPicker.launch("image/*") }) { Icon(Icons.Default.ImageSymbol, null); Text("اختيار مجموعة صور") }
                             } else {
                                 val index = selectedPhoto.coerceIn(activePhotoItems.indices)
                                 val item = activePhotoItems[index]
