@@ -162,22 +162,8 @@ private fun AzkarMuslimApp() {
     }
     fun refreshCategories() { photoCategories = database.loadPhotoCategories() }
 
-    // Create the standard photo folders without preloading any sample images.
-    // Existing photo records and user-created folders are left untouched.
-    LaunchedEffect(Unit) {
-        val standardCategories = listOf(
-            PhotoCategory("web_morning", "أذكار الصباح"),
-            PhotoCategory("web_evening", "أذكار المساء"),
-            PhotoCategory("web_sleep", "أذكار النوم"),
-            PhotoCategory("web_rizq", "أذكار الرزق")
-        )
-        val existingCategoryIds = database.loadPhotoCategories().map { it.id }.toSet()
-        standardCategories.filterNot { it.id in existingCategoryIds }.forEach { category ->
-            database.addPhotoCategory(category)
-        }
-        photoCategories = database.loadPhotoCategories()
-        // Deliberately do not download or insert built-in photos.
-    }
+    // Start with no user-created photo folders.
+    LaunchedEffect(Unit) { photoCategories = database.loadPhotoCategories() }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { treeUri: Uri? ->
         if (treeUri != null) {
@@ -254,6 +240,39 @@ private fun AzkarMuslimApp() {
                 }
             } else {
                 message = "تعذر استيراد الصور المحددة"
+            }
+        }
+    }
+
+
+    val backupExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                database.close()
+                AppBackup.create(context, uri)
+                message = "تم إنشاء النسخة الاحتياطية الكاملة بنجاح"
+            } catch (e: Exception) {
+                message = "تعذر إنشاء النسخة الاحتياطية: " + (e.message ?: "")
+            }
+        }
+    }
+    val backupImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                database.close()
+                AppBackup.restore(context, uri)
+                textItems = database.loadTextItems(prefs)
+                photoItems = database.loadPhotoItems(prefs)
+                photoCategories = database.loadPhotoCategories()
+                autoRestart = prefs.getBoolean("auto_restart", true)
+                selectedCategoryId = "builtin_photos"
+                selectedPhoto = 0
+                selectedText = 0
+                showingFavorites = false
+                tab = 1
+                message = "تمت استعادة النسخة الاحتياطية بالكامل"
+            } catch (e: Exception) {
+                message = "تعذرت استعادة النسخة الاحتياطية: " + (e.message ?: "")
             }
         }
     }
@@ -336,6 +355,8 @@ private fun AzkarMuslimApp() {
                             Box {
                             IconButton(onClick = { menuExpanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "القائمة", tint = Gold) }
                             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                                DropdownMenuItem(text = { Text("نسخ احتياطي كامل للبرنامج") }, onClick = { menuExpanded = false; backupExportLauncher.launch("Azkar_Backup.zip") })
+                                DropdownMenuItem(text = { Text("استعادة نسخة احتياطية") }, onClick = { menuExpanded = false; backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream")) })
                                 if (tab == 1) {
                                     DropdownMenuItem(text = { Text("تحميل مجلد صور كامل") }, leadingIcon = { Icon(Icons.Default.ImageSymbol, null) }, onClick = { menuExpanded = false; folderPicker.launch(null) })
                                     DropdownMenuItem(text = { Text("إضافة صورة") }, leadingIcon = { Icon(Icons.Default.Add, null) }, onClick = { menuExpanded = false; photoPicker.launch("image/*") })
@@ -772,6 +793,10 @@ private fun AzkarMuslimApp() {
         if (showSettings) AlertDialog(onDismissRequest = { showSettings=false }, title = { Text("الإعدادات") }, text = {
             Column {
                 Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) { Text("إعادة العداد تلقائياً بعد اكتمال العدد", Modifier.weight(1f)); Switch(autoRestart, { autoRestart=it; prefs.edit().putBoolean("auto_restart",it).apply() }) }
+                Spacer(Modifier.height(12.dp))
+                Text("النسخ الاحتياطي للبرنامج", fontWeight = FontWeight.Bold, color = DeepGreen)
+                Button(onClick = { backupExportLauncher.launch("Azkar_Backup.zip") }, modifier = Modifier.fillMaxWidth()) { Text("إنشاء نسخة احتياطية كاملة") }
+                OutlinedButton(onClick = { backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) { Text("استعادة نسخة احتياطية") }
                 Spacer(Modifier.height(12.dp))
                 Text("إدارة خانات الصور", fontWeight = FontWeight.Bold, color = DeepGreen)
                 OutlinedTextField(value = newCategoryName, onValueChange = { newCategoryName = it }, label = { Text("اسم الخانة الجديدة") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
