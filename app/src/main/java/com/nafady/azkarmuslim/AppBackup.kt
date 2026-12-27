@@ -87,9 +87,12 @@ internal object AppBackup {
             val stagedDb = File(staging, DATABASE_NAME)
             val checkDb = SQLiteDatabase.openDatabase(stagedDb.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
             try {
-                checkDb.rawQuery("SELECT id, path FROM photo_dhikr", null).use { }
+                val photoCount = checkDb.rawQuery("SELECT COUNT(*) FROM photo_dhikr", null).use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getInt(0) else 0
+                }
                 checkDb.rawQuery("SELECT id FROM text_dhikr", null).use { }
                 checkDb.rawQuery("SELECT id FROM photo_categories", null).use { }
+                require(photoCount == photoFiles.size) { "النسخة الاحتياطية لا تحتوي على جميع الصور" }
             } finally { checkDb.close() }
 
             val liveDb = context.getDatabasePath(DATABASE_NAME)
