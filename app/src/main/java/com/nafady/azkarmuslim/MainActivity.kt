@@ -398,8 +398,19 @@ private fun AzkarMuslimApp() {
                             Box {
                             IconButton(onClick = { menuExpanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "القائمة", tint = Gold) }
                             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                                DropdownMenuItem(text = { Text("↶", fontSize = 24.sp, textAlign = TextAlign.Center) }, enabled = undoStack.isNotEmpty(), onClick = { menuExpanded = false; performUndo() })
-                                DropdownMenuItem(text = { Text("↷", fontSize = 24.sp, textAlign = TextAlign.Center) }, enabled = redoStack.isNotEmpty(), onClick = { menuExpanded = false; performRedo() })
+                                DropdownMenuItem(
+                                    text = {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text("↶", fontSize = 24.sp, modifier = Modifier.clickable(enabled = undoStack.isNotEmpty()) { menuExpanded = false; performUndo() }.padding(horizontal = 18.dp), color = if (undoStack.isNotEmpty()) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.38f))
+                                            Text("↷", fontSize = 24.sp, modifier = Modifier.clickable(enabled = redoStack.isNotEmpty()) { menuExpanded = false; performRedo() }.padding(horizontal = 18.dp), color = if (redoStack.isNotEmpty()) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.38f))
+                                        }
+                                    },
+                                    onClick = { }
+                                )
                                 DropdownMenuItem(text = { Text("نسخ احتياطي كامل للبرنامج") }, onClick = { menuExpanded = false; backupExportLauncher.launch("Azkar_Backup.zip") })
                                 DropdownMenuItem(text = { Text("استعادة نسخة احتياطية") }, onClick = { menuExpanded = false; backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream")) })
                                 if (tab == 1) {
