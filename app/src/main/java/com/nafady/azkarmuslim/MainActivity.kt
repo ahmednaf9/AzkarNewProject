@@ -162,8 +162,14 @@ private fun AzkarMuslimApp() {
     }
     fun refreshCategories() { photoCategories = database.loadPhotoCategories() }
 
-    // Start with no user-created photo folders.
-    LaunchedEffect(Unit) { photoCategories = database.loadPhotoCategories() }
+    // Remove only the four folders that older builds created automatically.
+    // Keep their photos by moving them into the general photo collection.
+    LaunchedEffect(Unit) {
+        database.removeLegacyDefaultCategories()
+        photoItems = database.loadPhotoItems(prefs)
+        photoCategories = database.loadPhotoCategories()
+        selectedCategoryId = "builtin_photos"
+    }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { treeUri: Uri? ->
         if (treeUri != null) {
@@ -987,6 +993,19 @@ private class AzkarDatabase(context: Context) :
 
     fun deletePhotoCategory(id: String) {
         writableDatabase.delete("photo_categories", "id = ? AND built_in = 0", arrayOf(id))
+    }
+
+    fun removeLegacyDefaultCategories() {
+        val legacyIds = listOf("web_morning", "web_evening", "web_sleep", "web_rizq")
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            legacyIds.forEach { id ->
+                db.update("photo_dhikr", ContentValues().apply { put("category_id", "builtin_photos") }, "category_id = ?", arrayOf(id))
+                db.delete("photo_categories", "id = ? AND built_in = 0", arrayOf(id))
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
     }
 
     fun loadTextItems(prefs: android.content.SharedPreferences): List<Dhikr> {
