@@ -1008,7 +1008,7 @@ private class AzkarDatabase(context: Context) :
         db.beginTransaction()
         try {
             legacyIds.forEach { id ->
-                db.update("photo_dhikr", ContentValues().apply { put("category_id", "builtin_photos") }, "category_id = ?", arrayOf(id))
+                db.update("photo_dhikr", ContentValues().apply { put("category_id", "") }, "category_id = ?", arrayOf(id))
                 db.delete("photo_categories", "id = ? AND built_in = 0", arrayOf(id))
             }
             db.setTransactionSuccessful()
