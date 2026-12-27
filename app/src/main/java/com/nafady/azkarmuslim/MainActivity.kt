@@ -115,7 +115,7 @@ private fun AzkarMuslimApp() {
     var textItems by remember { mutableStateOf(database.loadTextItems(prefs)) }
     var photoItems by remember { mutableStateOf(database.loadPhotoItems(prefs)) }
     var photoCategories by remember { mutableStateOf(database.loadPhotoCategories()) }
-    var selectedCategoryId by remember { mutableStateOf("builtin_photos") }
+    var selectedCategoryId by remember { mutableStateOf("") }
     var newCategoryName by remember { mutableStateOf("") }
     var renameCategoryId by remember { mutableStateOf<String?>(null) }
     var renameCategoryName by remember { mutableStateOf("") }
@@ -168,7 +168,7 @@ private fun AzkarMuslimApp() {
         database.removeLegacyDefaultCategories()
         photoItems = database.loadPhotoItems(prefs)
         photoCategories = database.loadPhotoCategories()
-        selectedCategoryId = "builtin_photos"
+        selectedCategoryId = ""
     }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { treeUri: Uri? ->
@@ -811,6 +811,7 @@ private fun AzkarMuslimApp() {
                     if (name.isNotEmpty() && photoCategories.none { it.name.equals(name, true) }) {
                         val id = UUID.randomUUID().toString()
                         database.addPhotoCategory(PhotoCategory(id, name))
+                        if (photoCategories.isEmpty()) database.moveUnassignedPhotosToCategory(id)
                         refreshCategories()
                         selectedCategoryId = id
                         selectedPhoto = 0
@@ -937,7 +938,7 @@ private fun loadLegacyPhotoItems(prefs: android.content.SharedPreferences): List
  * growing SharedPreferences JSON value. Existing installations are migrated.
  */
 private class AzkarDatabase(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "azkar_library.db", null, 4) {
+    SQLiteOpenHelper(context.applicationContext, "azkar_library.db", null, 5) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -955,22 +956,24 @@ private class AzkarDatabase(context: Context) :
                 path TEXT NOT NULL,
                 target INTEGER NOT NULL,
                 count INTEGER NOT NULL,
-                category_id TEXT NOT NULL DEFAULT 'builtin_photos',
+                category_id TEXT NOT NULL DEFAULT '',
                 is_favorite INTEGER NOT NULL DEFAULT 0
             )""".trimIndent()
         )
         db.execSQL("CREATE TABLE photo_categories (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, built_in INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 0)")
-        db.insert("photo_categories", null, ContentValues().apply { put("id", "builtin_photos"); put("name", "صور ذكر"); put("built_in", 1); put("sort_order", 0) })
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE photo_dhikr ADD COLUMN category_id TEXT NOT NULL DEFAULT 'builtin_photos'")
             db.execSQL("CREATE TABLE photo_categories (id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, built_in INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 0)")
-            db.insert("photo_categories", null, ContentValues().apply { put("id", "builtin_photos"); put("name", "صور ذكر"); put("built_in", 1); put("sort_order", 0) })
         }
         if (oldVersion < 3) db.execSQL("ALTER TABLE text_dhikr ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0")
         if (oldVersion < 4) db.execSQL("ALTER TABLE photo_dhikr ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0")
+        if (oldVersion < 5) {
+            db.delete("photo_categories", "id = ?", arrayOf("builtin_photos"))
+            db.update("photo_dhikr", ContentValues().apply { put("category_id", "") }, "category_id = ?", arrayOf("builtin_photos"))
+        }
     }
 
     fun loadPhotoCategories(): List<PhotoCategory> {
@@ -993,6 +996,10 @@ private class AzkarDatabase(context: Context) :
 
     fun deletePhotoCategory(id: String) {
         writableDatabase.delete("photo_categories", "id = ? AND built_in = 0", arrayOf(id))
+    }
+
+    fun moveUnassignedPhotosToCategory(categoryId: String) {
+        writableDatabase.update("photo_dhikr", ContentValues().apply { put("category_id", categoryId) }, "category_id = ? OR category_id = ?", arrayOf("", "builtin_photos"))
     }
 
     fun removeLegacyDefaultCategories() {
