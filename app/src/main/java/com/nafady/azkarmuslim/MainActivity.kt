@@ -99,6 +99,7 @@ private fun Int.toArabicDigits(): String = toString().toArabicDigits()
 private data class Dhikr(val id: String, val text: String, val target: Int, val count: Int = 0, val isFavorite: Boolean = false)
 private data class PhotoCategory(val id: String, val name: String, val builtIn: Boolean = false)
 private data class PhotoDhikr(val id: String, val path: String, val target: Int, val count: Int = 0, val categoryId: String = "builtin_photos", val isFavorite: Boolean = false)
+private data class AppSnapshot(val textItems: List<Dhikr>, val photoItems: List<PhotoDhikr>, val photoCategories: List<PhotoCategory>)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -143,16 +144,52 @@ private fun AzkarMuslimApp() {
     var autoRestart by remember { mutableStateOf(prefs.getBoolean("auto_restart", true)) }
     var message by remember { mutableStateOf<String?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }
+    var undoStack by remember { mutableStateOf(emptyList<AppSnapshot>()) }
+    var redoStack by remember { mutableStateOf(emptyList<AppSnapshot>()) }
     var photoFullscreen by remember { mutableStateOf(false) }
     val activePhotoItems = if (showingFavorites) photoItems.filter { it.isFavorite } else photoItems.filter { it.categoryId == selectedCategoryId }
     val latestActivePhotoItems by rememberUpdatedState(activePhotoItems)
 
+    fun currentSnapshot() = AppSnapshot(textItems.toList(), photoItems.toList(), photoCategories.toList())
+    fun recordUndo() {
+        undoStack = (undoStack + currentSnapshot()).takeLast(50)
+        redoStack = emptyList()
+    }
+    fun applySnapshot(snapshot: AppSnapshot) {
+        textItems = snapshot.textItems
+        photoItems = snapshot.photoItems
+        photoCategories = snapshot.photoCategories
+        database.saveTexts(textItems)
+        database.savePhotos(photoItems)
+        database.savePhotoCategories(photoCategories)
+        selectedText = selectedText.coerceIn(0, (textItems.size - 1).coerceAtLeast(0))
+        selectedPhoto = selectedPhoto.coerceIn(0, (photoItems.size - 1).coerceAtLeast(0))
+    }
+    fun performUndo() {
+        if (undoStack.isNotEmpty()) {
+            redoStack = redoStack + currentSnapshot()
+            val previous = undoStack.last()
+            undoStack = undoStack.dropLast(1)
+            applySnapshot(previous)
+        }
+    }
+    fun performRedo() {
+        if (redoStack.isNotEmpty()) {
+            undoStack = (undoStack + currentSnapshot()).takeLast(50)
+            val next = redoStack.last()
+            redoStack = redoStack.dropLast(1)
+            applySnapshot(next)
+        }
+    }
+
     fun saveTexts(list: List<Dhikr>) {
+        recordUndo()
         textItems = list
         database.saveTexts(list)
         selectedText = selectedText.coerceIn(0, (list.size - 1).coerceAtLeast(0))
     }
     fun savePhotos(list: List<PhotoDhikr>) {
+        recordUndo()
         photoItems = list
         database.savePhotos(list)
         selectedPhoto = selectedPhoto.coerceIn(0, (list.size - 1).coerceAtLeast(0))
@@ -361,6 +398,8 @@ private fun AzkarMuslimApp() {
                             Box {
                             IconButton(onClick = { menuExpanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "القائمة", tint = Gold) }
                             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                                DropdownMenuItem(text = { Text("↶", fontSize = 24.sp, textAlign = TextAlign.Center) }, enabled = undoStack.isNotEmpty(), onClick = { menuExpanded = false; performUndo() })
+                                DropdownMenuItem(text = { Text("↷", fontSize = 24.sp, textAlign = TextAlign.Center) }, enabled = redoStack.isNotEmpty(), onClick = { menuExpanded = false; performRedo() })
                                 DropdownMenuItem(text = { Text("نسخ احتياطي كامل للبرنامج") }, onClick = { menuExpanded = false; backupExportLauncher.launch("Azkar_Backup.zip") })
                                 DropdownMenuItem(text = { Text("استعادة نسخة احتياطية") }, onClick = { menuExpanded = false; backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream")) })
                                 if (tab == 1) {
@@ -375,7 +414,7 @@ private fun AzkarMuslimApp() {
                                         DropdownMenuItem(text = { Text("تعديل مكان الصورة بالرقم") }, leadingIcon = { Icon(Icons.Default.Edit, null) }, onClick = { menuExpanded = false; targetPhotoPosition = (selectedPhoto + 1).toString().toArabicDigits(); photoOrderDialog = true })
                                         DropdownMenuItem(text = { Text("الانتقال إلى صورة برقمها") }, leadingIcon = { Icon(Icons.Default.ArrowForward, null) }, onClick = { menuExpanded = false; goToPhotoNumber = (selectedPhoto + 1).toString().toArabicDigits(); goToPhotoDialog = true })
                                         DropdownMenuItem(text = { Text("نقل الصورة إلى مجلد") }, leadingIcon = { Icon(Icons.Default.ArrowForward, null) }, onClick = { menuExpanded = false; movePhotoTargetCategoryId = photoCategories.firstOrNull { it.id != selectedCategoryId }?.id.orEmpty(); keepPhotoOriginal = true; movePhotoDialog = true })
-                                        DropdownMenuItem(text = { Text("حذف الصورة") }, leadingIcon = { Icon(Icons.Default.Delete, null) }, onClick = { menuExpanded = false; File(currentPhoto.path).delete(); saveActivePhotos(activePhotoItems.filterNot { it.id == currentPhoto.id }) })
+                                        DropdownMenuItem(text = { Text("حذف الصورة") }, leadingIcon = { Icon(Icons.Default.Delete, null) }, onClick = { menuExpanded = false; saveActivePhotos(activePhotoItems.filterNot { it.id == currentPhoto.id }) })
                                     }
                                 } else {
                                     DropdownMenuItem(text = { Text("إضافة ذكر") }, leadingIcon = { Icon(Icons.Default.Add, null) }, onClick = { menuExpanded = false; editingId = null; editText = ""; editTarget = "٣٣"; editorOpen = true })
@@ -781,9 +820,6 @@ private fun AzkarMuslimApp() {
             confirmButton = {
                 TextButton(enabled = selectedDeletePhotoIds.isNotEmpty(), onClick = {
                     val idsToDelete = selectedDeletePhotoIds
-                    activePhotoItems.filter { it.id in idsToDelete }.forEach { photo ->
-                        try { File(photo.path).delete() } catch (_: Exception) { }
-                    }
                     saveActivePhotos(activePhotoItems.filterNot { it.id in idsToDelete })
                     selectedDeletePhotoIds = emptySet()
                     deletePhotosDialog = false
@@ -810,6 +846,7 @@ private fun AzkarMuslimApp() {
                     val name = newCategoryName.trim()
                     if (name.isNotEmpty() && photoCategories.none { it.name.equals(name, true) }) {
                         val id = UUID.randomUUID().toString()
+                        recordUndo()
                         database.addPhotoCategory(PhotoCategory(id, name))
                         if (photoCategories.isEmpty()) database.moveUnassignedPhotosToCategory(id)
                         refreshCategories()
@@ -824,8 +861,8 @@ private fun AzkarMuslimApp() {
                         Text(category.name, Modifier.weight(1f))
                         IconButton(onClick = { renameCategoryId = category.id; renameCategoryName = category.name }) { Icon(Icons.Default.Edit, "إعادة تسمية") }
                         IconButton(onClick = {
+                            recordUndo()
                             database.deletePhotoCategory(category.id)
-                            photoItems.filter { it.categoryId == category.id }.forEach { File(it.path).delete() }
                             photoItems = photoItems.filterNot { it.categoryId == category.id }
                             database.savePhotos(photoItems)
                             if (selectedCategoryId == category.id) selectedCategoryId = "builtin_photos"
@@ -844,7 +881,7 @@ private fun AzkarMuslimApp() {
             confirmButton = { TextButton(onClick = {
                 val id = renameCategoryId
                 val name = renameCategoryName.trim()
-                if (id != null && name.isNotEmpty()) { database.renamePhotoCategory(id, name); refreshCategories() }
+                if (id != null && name.isNotEmpty()) { recordUndo(); database.renamePhotoCategory(id, name); refreshCategories() }
                 renameCategoryId = null
             }) { Text("حفظ") } },
             dismissButton = { TextButton(onClick = { renameCategoryId = null }) { Text("إلغاء") } }
@@ -996,6 +1033,20 @@ private class AzkarDatabase(context: Context) :
 
     fun deletePhotoCategory(id: String) {
         writableDatabase.delete("photo_categories", "id = ? AND built_in = 0", arrayOf(id))
+    }
+
+    fun savePhotoCategories(categories: List<PhotoCategory>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("photo_categories", "built_in = 0", null)
+            categories.filterNot { it.builtIn }.forEach { category ->
+                db.insertWithOnConflict("photo_categories", null, ContentValues().apply {
+                    put("id", category.id); put("name", category.name); put("built_in", 0); put("sort_order", 1)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
     }
 
     fun moveUnassignedPhotosToCategory(categoryId: String) {
