@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "com.nafady.azkarmuslim"
     compileSdk = 35
+
     defaultConfig {
         applicationId = "com.nafady.azkarmuslim"
         minSdk = 23
@@ -14,6 +15,23 @@ android {
         versionCode = 1
         versionName = "1.0.0"
     }
+
+    signingConfigs {
+        create("release") {
+            storeFile = file(System.getenv("AZKAR_KEYSTORE_PATH") ?: "azkar-release.jks")
+            storePassword = System.getenv("AZKAR_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("AZKAR_KEY_ALIAS")
+            keyPassword = System.getenv("AZKAR_KEY_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
