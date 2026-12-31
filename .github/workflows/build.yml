@@ -1,4 +1,4 @@
-name: Build Azkar APK
+name: Build Azkar APK and AAB
 
 on:
   workflow_dispatch:
@@ -43,24 +43,29 @@ jobs:
           printf '%s' "$AZKAR_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/azkar-release.jks"
           test -s "$RUNNER_TEMP/azkar-release.jks"
 
-      - name: Build signed Release APK
+      - name: Build signed Release APK and AAB
         env:
           AZKAR_KEYSTORE_PATH: ${{ runner.temp }}/azkar-release.jks
           AZKAR_KEYSTORE_PASSWORD: ${{ secrets.AZKAR_KEYSTORE_PASSWORD }}
           AZKAR_KEY_ALIAS: ${{ secrets.AZKAR_KEY_ALIAS }}
           AZKAR_KEY_PASSWORD: ${{ secrets.AZKAR_KEY_PASSWORD }}
-        run: gradle --no-daemon assembleRelease
+        run: gradle --no-daemon assembleRelease bundleRelease
 
-      - name: Verify APK signature
+      - name: Verify APK and AAB signatures
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
+          AAB="app/build/outputs/bundle/release/app-release.aab"
           test -s "$APK"
+          test -s "$AAB"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          jarsigner -verify -verbose -certs "$AAB"
 
-      - name: Upload signed APK
+      - name: Upload signed APK and AAB
         uses: actions/upload-artifact@v4
         with:
-          name: Azkar-Release-Signed
-          path: app/build/outputs/apk/release/app-release.apk
+          name: Azkar-PlayStore-AAB-and-APK
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
