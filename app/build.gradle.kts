@@ -14,6 +14,19 @@ android {
         versionCode = 1
         versionName = "1.0.0"
     }
+    signingConfigs {
+        create("release") {
+            storeFile = file(System.getenv("AZKAR_KEYSTORE_PATH") ?: error("AZKAR_KEYSTORE_PATH is not configured"))
+            storePassword = System.getenv("AZKAR_KEYSTORE_PASSWORD") ?: error("AZKAR_KEYSTORE_PASSWORD is not configured")
+            keyAlias = System.getenv("AZKAR_KEY_ALIAS") ?: error("AZKAR_KEY_ALIAS is not configured")
+            keyPassword = System.getenv("AZKAR_KEY_PASSWORD") ?: error("AZKAR_KEY_PASSWORD is not configured")
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
