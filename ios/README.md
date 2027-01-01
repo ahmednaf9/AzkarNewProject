@@ -17,4 +17,4 @@ This is still an early port, not a verified feature-for-feature clone. Full-scre
 ## Build
 Open `AzkarMuslim.xcodeproj` in Xcode on macOS, select the `AzkarMuslim` scheme, and run on an iPhone simulator. GitHub Actions builds both the iOS Simulator app and an unsigned physical-device app on pushes to `ios-project91`.
 
-A macOS/Xcode environment is required. No physical iPhone is required for build validation. The unsigned device artifact is not installable and is not an IPA. This branch does not yet contain an App Store-signed IPA or TestFlight release.
+A macOS/Xcode environment is required. No physical iPhone is required for build validation. GitHub Actions also packages the device build as `AzkarMuslim-iOS-Unsigned.ipa` for the later signing step. This IPA is **unsigned**: packaging it does not make it installable on an iPhone. This branch does not yet contain an Apple-signed IPA or TestFlight release.
