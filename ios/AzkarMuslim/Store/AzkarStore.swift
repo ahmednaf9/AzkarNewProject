@@ -17,7 +17,8 @@ final class AzkarStore: ObservableObject {
     private let files = FileManager.default
     private var root: URL { files.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("AzkarMuslim", isDirectory: true) }
     private var images: URL { root.appendingPathComponent("Images", isDirectory: true) }
-    private var dataURL: URL { root.appendingPathComponent("library.json") }\n    private var preferencesURL: URL { root.appendingPathComponent("preferences.json") }
+    private var dataURL: URL { root.appendingPathComponent("library.json") }
+    private var preferencesURL: URL { root.appendingPathComponent("preferences.json") }
 
     func loadInitialState() {
         do {
