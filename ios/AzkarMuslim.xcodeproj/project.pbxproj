@@ -1,0 +1,118 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 /* AzkarMuslimApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* AzkarMuslimApp.swift */; };
+		A10000000000000000000002 /* DhikrModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* DhikrModels.swift */; };
+		A10000000000000000000003 /* AzkarTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* AzkarTheme.swift */; };
+		A10000000000000000000004 /* AzkarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* AzkarStore.swift */; };
+		A10000000000000000000005 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* ContentView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A20000000000000000000001 /* AzkarMuslimApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AzkarMuslimApp.swift; sourceTree = "<group>"; };
+		A20000000000000000000002 /* DhikrModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DhikrModels.swift; sourceTree = "<group>"; };
+		A20000000000000000000003 /* AzkarTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AzkarTheme.swift; sourceTree = "<group>"; };
+		A20000000000000000000004 /* AzkarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AzkarStore.swift; sourceTree = "<group>"; };
+		A20000000000000000000005 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A20000000000000000000006 /* AzkarMuslim.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AzkarMuslim.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		A30000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				A30000000000000000000002 /* AzkarMuslim */,
+				A20000000000000000000006 /* AzkarMuslim.app */,
+			);
+			sourceTree = "<group>";
+		};
+		A30000000000000000000002 /* AzkarMuslim */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000001 /* AzkarMuslimApp.swift */,
+				A20000000000000000000002 /* DhikrModels.swift */,
+				A20000000000000000000003 /* AzkarTheme.swift */,
+				A20000000000000000000004 /* AzkarStore.swift */,
+				A20000000000000000000005 /* ContentView.swift */,
+			);
+			path = AzkarMuslim;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A40000000000000000000001 /* AzkarMuslim */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A50000000000000000000002;
+			buildPhases = (
+				A60000000000000000000001 /* Sources */,
+				A60000000000000000000002 /* Frameworks */,
+				A60000000000000000000003 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = AzkarMuslim;
+			productName = AzkarMuslim;
+			productReference = A20000000000000000000006 /* AzkarMuslim.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A70000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; };
+			buildConfigurationList = A50000000000000000000001;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			knownRegions = (en, Base,);
+			mainGroup = A30000000000000000000001;
+			productRefGroup = A30000000000000000000001;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A40000000000000000000001 /* AzkarMuslim */,);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A60000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000001 /* AzkarMuslimApp.swift in Sources */,
+				A10000000000000000000002 /* DhikrModels.swift in Sources */,
+				A10000000000000000000003 /* AzkarTheme.swift in Sources */,
+				A10000000000000000000004 /* AzkarStore.swift in Sources */,
+				A10000000000000000000005 /* ContentView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A60000000000000000000002 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A60000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A80000000000000000000001 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = com.nafady.azkarmuslim.ios; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "أذكاري المفضلة"; INFOPLIST_KEY_UILaunchScreen_Generation = YES; CODE_SIGN_STYLE = Automatic; }; name = Debug; };
+		A80000000000000000000002 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = com.nafady.azkarmuslim.ios; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "أذكاري المفضلة"; INFOPLIST_KEY_UILaunchScreen_Generation = YES; CODE_SIGN_STYLE = Automatic; }; name = Release; };
+		A80000000000000000000003 /* Project Debug */ = {isa = XCBuildConfiguration; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; }; name = Debug; };
+		A80000000000000000000004 /* Project Release */ = {isa = XCBuildConfiguration; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; }; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A50000000000000000000001 = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000003 /* Project Debug */, A80000000000000000000004 /* Project Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A50000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000001 /* Debug */, A80000000000000000000002 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = A70000000000000000000001 /* Project object */;
+}
