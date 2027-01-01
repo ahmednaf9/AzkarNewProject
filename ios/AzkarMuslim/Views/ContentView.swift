@@ -225,7 +225,7 @@ struct ContentView: View {
     private var settingsView: some View {
         NavigationStack {
             Form {
-                Section("العداد") { Toggle("إعادة العداد تلقائياً بعد اكتمال العدد", isOn: $store.autoRestart) }
+                Section("العداد") { Toggle("إعادة العداد تلقائياً بعد اكتمال العدد", isOn: Binding(get: { store.autoRestart }, set: { store.setAutoRestart($0) })) }
                 Section("النسخ الاحتياطي") {
                     Button("إنشاء نسخة احتياطية للبيانات") {
                         if let data = store.backupData() {
