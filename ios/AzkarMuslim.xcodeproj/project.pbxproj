@@ -14,11 +14,11 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		A20000000000000000000001 /* AzkarMuslimApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AzkarMuslimApp.swift; sourceTree = "<group>"; };
-		A20000000000000000000002 /* DhikrModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DhikrModels.swift; sourceTree = "<group>"; };
-		A20000000000000000000003 /* AzkarTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AzkarTheme.swift; sourceTree = "<group>"; };
-		A20000000000000000000004 /* AzkarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AzkarStore.swift; sourceTree = "<group>"; };
-		A20000000000000000000005 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A20000000000000000000001 /* AzkarMuslimApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/AzkarMuslimApp.swift; sourceTree = "<group>"; };
+		A20000000000000000000002 /* DhikrModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/DhikrModels.swift; sourceTree = "<group>"; };
+		A20000000000000000000003 /* AzkarTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme/AzkarTheme.swift; sourceTree = "<group>"; };
+		A20000000000000000000004 /* AzkarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store/AzkarStore.swift; sourceTree = "<group>"; };
+		A20000000000000000000005 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/ContentView.swift; sourceTree = "<group>"; };
 		A20000000000000000000006 /* AzkarMuslim.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AzkarMuslim.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
