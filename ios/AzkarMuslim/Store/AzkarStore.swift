@@ -21,6 +21,7 @@ final class AzkarStore: ObservableObject {
     private var preferencesURL: URL { root.appendingPathComponent("preferences.json") }
 
     func loadInitialState() {
+        autoRestart = UserDefaults.standard.object(forKey: "azkar.autoRestart") as? Bool ?? true
         do {
             try files.createDirectory(at: images, withIntermediateDirectories: true)
             if let data = try? Data(contentsOf: dataURL),
@@ -40,6 +41,11 @@ final class AzkarStore: ObservableObject {
         selectedTextID = textItems.first?.id
         selectedPhotoID = photoItems.first?.id
         selectedCategoryID = photoCategories.first?.id
+    }
+
+    func setAutoRestart(_ enabled: Bool) {
+        autoRestart = enabled
+        UserDefaults.standard.set(enabled, forKey: "azkar.autoRestart")
     }
 
     private static let defaultDhikr: [Dhikr] = [
