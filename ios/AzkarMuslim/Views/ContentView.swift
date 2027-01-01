@@ -20,6 +20,8 @@ struct ContentView: View {
     @State private var categoryName = ""
     @State private var editingCategoryID: String?
     @State private var favoritesOnly = false
+    @State private var photoFavoritesOnly = false
+    @State private var photoTargetEditing: PhotoDhikr?
     @State private var backup: AzkarBackupDocument?
     @State private var exportBackup = false
     @State private var importBackup = false
@@ -27,6 +29,7 @@ struct ContentView: View {
     @State private var fullScreenPhoto: PhotoDhikr?
 
     private var shownTexts: [Dhikr] { favoritesOnly ? store.textItems.filter(\.isFavorite) : store.textItems }
+    private var shownPhotos: [PhotoDhikr] { photoFavoritesOnly ? store.photoItems.filter(\.isFavorite) : store.visiblePhotos }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -59,6 +62,9 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showSettings) { settingsView }
+        .sheet(item: $photoTargetEditing) { item in
+            PhotoTargetEditor(item: item) { store.updatePhotoTarget(item.id, target: $0) }
+        }
         .fileExporter(isPresented: $exportBackup, document: backup, contentType: .json, defaultFilename: "AzkarMuslim-Backup") { result in
             if case .failure(let error) = result { errorMessage = error.localizedDescription }
         }
@@ -185,20 +191,23 @@ struct ContentView: View {
                 }.padding(.horizontal, 12)
             }
             HStack {
+                Button(photoFavoritesOnly ? "كل الصور" : "المفضلة") { photoFavoritesOnly.toggle() }
+                    .font(.system(size: 13, weight: .bold))
+                Spacer()
                 PhotosPicker(selection: $selectedPhotos, maxSelectionCount: 100, matching: .images) {
                     Label("إضافة صور", systemImage: "photo.badge.plus").font(.system(size: 14, weight: .bold))
                 }.disabled(store.selectedCategoryID == nil)
                 Spacer()
-                Text("\(store.visiblePhotos.count) صورة").font(.system(size: 13)).foregroundStyle(.secondary)
+                Text("\(shownPhotos.count) صورة").font(.system(size: 13)).foregroundStyle(.secondary)
             }.tint(AzkarTheme.green).padding(.horizontal, 14)
             if store.selectedCategoryID == nil {
                 empty("أنشئ خانة للصور", "اضغط علامة المجلد لإضافة أول خانة.")
-            } else if store.visiblePhotos.isEmpty {
-                empty("لا توجد صور في هذه الخانة", "يمكنك اختيار عدة صور مرة واحدة.")
+            } else if shownPhotos.isEmpty {
+                empty(photoFavoritesOnly ? "لا توجد صور مفضلة" : "لا توجد صور في هذه الخانة", "يمكنك اختيار عدة صور مرة واحدة.")
             } else {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                        ForEach(store.visiblePhotos) { item in
+                        ForEach(shownPhotos) { item in
                             VStack(spacing: 8) {
                                 if let image = UIImage(contentsOfFile: store.imageURL(for: item).path) {
                                     Image(uiImage: image).resizable().scaledToFit().frame(height: 145)
@@ -212,6 +221,10 @@ struct ContentView: View {
                                 HStack {
                                     Text("\(item.count) / \(item.target)").font(.system(size: 12)).foregroundStyle(.secondary)
                                     Spacer()
+                                    Button { store.togglePhotoFavorite(item.id) } label: {
+                                        Image(systemName: item.isFavorite ? "star.fill" : "star").foregroundStyle(AzkarTheme.gold)
+                                    }
+                                    Button { photoTargetEditing = item } label: { Image(systemName: "number").foregroundStyle(AzkarTheme.green) }
                                     Button(role: .destructive) { store.deletePhoto(item.id) } label: { Image(systemName: "trash") }
                                 }
                             }.padding(9).background(.white, in: RoundedRectangle(cornerRadius: 14))
@@ -235,7 +248,7 @@ struct ContentView: View {
                         }
                     }
                     Button("استعادة نسخة بيانات") { showSettings = false; importBackup = true }
-                    Text("النسخة الحالية تحفظ بيانات الأذكار والمجلدات. إدراج الصور داخل النسخة الكاملة المضغوطة سيضاف لاحقاً.")
+                    Text("تتضمن النسخة الاحتياطية بيانات الأذكار وخانات الصور وملفات الصور المستوردة.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section("خانات الصور") {
@@ -293,6 +306,42 @@ private struct DhikrEditor: View {
                             dismiss()
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+
+private struct PhotoTargetEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var target: String
+    let onSave: (Int) -> Void
+
+    init(item: PhotoDhikr, onSave: @escaping (Int) -> Void) {
+        _target = State(initialValue: String(item.target))
+        self.onSave = onSave
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("عدد التكرارات") {
+                    TextField("العدد", text: $target).keyboardType(.numberPad)
+                }
+            }
+            .navigationTitle("تعديل عدد الصورة")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("إلغاء") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("حفظ") {
+                        if let value = Int(target), value > 0 {
+                            onSave(value)
+                            dismiss()
+                        }
+                    }
+                    .disabled((Int(target) ?? 0) <= 0)
                 }
             }
         }
