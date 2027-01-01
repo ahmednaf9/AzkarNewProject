@@ -1,16 +1,19 @@
-# Azkar Muslim — iOS port
+# Azkar Muslim — iOS
 
-This folder is the independent iOS implementation track for the Android app's approved Project 91 baseline.
+Independent iOS port based on the approved Android Project 91 baseline.
 
-- Android source remains unchanged on its existing branches.
-- Baseline inspected: `feature/project91-signed-release`.
-- Android implementation currently uses Kotlin + Jetpack Compose, with Arabic RTL UI, green/gold palette, written and photo dhikr, user-created photo categories, favorites, counters, undo/redo, and ZIP backup/restore.
-- iOS implementation target: Swift + SwiftUI, preserving the visible design, Arabic content, screen order, and user-facing behavior.
+## Implemented in this initial port
+- SwiftUI app shell with Arabic right-to-left layout and the green/gold theme.
+- Written dhikr list, add/edit/delete, favorites, individual counters and automatic counter restart.
+- User-created photo categories, multi-select photo import, photo display and counters.
+- Local JSON persistence for the library and imported image files.
+- Undo/redo for library and category edits.
+- Complete JSON backup containing the library plus photo bytes, and restore.
 
-## Current status
+## Current parity gaps
+This is an early port, not yet a verified feature-for-feature clone. Photo target editing, photo favorites, full-screen gesture behavior, import-from-folder behavior, and visual comparison against every Android screen still need implementation and testing. The Android ZIP backup format is not yet interoperable with this iOS backup format.
 
-This is the initial source scaffold only. It is not yet a complete Xcode app project and is not ready to build, distribute, or submit to App Store. Next work is to map the Android screens and persistence/backup behavior, then add the Xcode project and implement each feature with parity tests.
+## Build
+Open `AzkarMuslim.xcodeproj` in Xcode on macOS, select the `AzkarMuslim` scheme, and run on an iPhone simulator. GitHub Actions also attempts a simulator build on pushes to `ios-project91`.
 
-## Build requirements
-
-A macOS environment with Xcode is required to build and sign an iOS app. A physical iPhone is not required for the initial simulator build, but real-device testing is still recommended before release.
+A macOS/Xcode environment is required. No physical iPhone is required for the initial simulator build. This branch does not yet contain an App Store-signed IPA or TestFlight release.
