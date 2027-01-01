@@ -41,3 +41,10 @@ struct AzkarSnapshot: Codable, Equatable {
     var photoItems: [PhotoDhikr]
     var photoCategories: [PhotoCategory]
 }
+
+
+struct AzkarBackupPayload: Codable {
+    var schemaVersion: Int
+    var snapshot: AzkarSnapshot
+    var imageData: [String: Data]
+}
