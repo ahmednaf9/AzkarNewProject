@@ -200,6 +200,21 @@ final class AzkarStore: ObservableObject {
         persist()
     }
 
+    func updatePhotoTarget(_ id: String, target: Int) {
+        guard target > 0, let index = photoItems.firstIndex(where: { $0.id == id }) else { return }
+        checkpoint()
+        photoItems[index].target = target
+        photoItems[index].count = min(photoItems[index].count, target)
+        persist()
+    }
+
+    func togglePhotoFavorite(_ id: String) {
+        guard let index = photoItems.firstIndex(where: { $0.id == id }) else { return }
+        checkpoint()
+        photoItems[index].isFavorite.toggle()
+        persist()
+    }
+
     func deletePhoto(_ id: String) {
         guard let item = photoItems.first(where: { $0.id == id }) else { return }
         checkpoint()
@@ -209,10 +224,35 @@ final class AzkarStore: ObservableObject {
         persist()
     }
 
-    func backupData() -> Data? { try? JSONEncoder().encode(snapshot) }
+    // The portable backup embeds every imported image, not just its filename.
+    func backupData() -> Data? {
+        var embedded: [String: Data] = [:]
+        for item in photoItems {
+            if let bytes = try? Data(contentsOf: imageURL(for: item)) {
+                embedded[item.imageFileName] = bytes
+            }
+        }
+        let payload = AzkarBackupPayload(schemaVersion: 1, snapshot: snapshot, imageData: embedded)
+        return try? JSONEncoder().encode(payload)
+    }
 
     func restoreBackup(_ data: Data) throws {
-        let value = try JSONDecoder().decode(AzkarSnapshot.self, from: data)
+        let decoder = JSONDecoder()
+        let value: AzkarSnapshot
+        var embedded: [String: Data] = [:]
+        if let payload = try? decoder.decode(AzkarBackupPayload.self, from: data) {
+            value = payload.snapshot
+            embedded = payload.imageData
+        } else {
+            // Backward compatibility with the earlier JSON-only backup.
+            value = try decoder.decode(AzkarSnapshot.self, from: data)
+        }
+        try files.createDirectory(at: images, withIntermediateDirectories: true)
+        for (name, bytes) in embedded {
+            let safeName = URL(fileURLWithPath: name).lastPathComponent
+            guard safeName == name else { continue }
+            try bytes.write(to: images.appendingPathComponent(safeName), options: .atomic)
+        }
         checkpoint()
         apply(value)
     }
